@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- launcher icon background tint per colour bucket -->
+    <color name="ic_bg_00">#313235</color>
+    <color name="ic_bg_01">#432723</color>
+    <color name="ic_bg_02">#432F23</color>
+    <color name="ic_bg_03">#433723</color>
+    <color name="ic_bg_04">#433F23</color>
+    <color name="ic_bg_05">#3F4323</color>
+    <color name="ic_bg_06">#374323</color>
+    <color name="ic_bg_07">#2F4323</color>
+    <color name="ic_bg_08">#274323</color>
+    <color name="ic_bg_09">#234327</color>
+    <color name="ic_bg_10">#23432F</color>
+    <color name="ic_bg_11">#234337</color>
+    <color name="ic_bg_12">#23433F</color>
+    <color name="ic_bg_13">#233F43</color>
+    <color name="ic_bg_14">#233743</color>
+    <color name="ic_bg_15">#232F43</color>
+    <color name="ic_bg_16">#232743</color>
+    <color name="ic_bg_17">#272343</color>
+    <color name="ic_bg_18">#2F2343</color>
+    <color name="ic_bg_19">#372343</color>
+    <color name="ic_bg_20">#3F2343</color>
+    <color name="ic_bg_21">#43233F</color>
+    <color name="ic_bg_22">#432337</color>
+    <color name="ic_bg_23">#43232F</color>
+    <color name="ic_bg_24">#432327</color>
+</resources>

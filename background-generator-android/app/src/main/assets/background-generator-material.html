@@ -1,0 +1,1566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" id="themeColor" content="#FFFBFE" />
+<title>Background Generator · Material You</title>
+<style>
+  /* ================================================================
+     Material You tokens — light baseline defaults, overridden by JS
+     ================================================================ */
+  :root {
+    --primary: #6750A4;
+    --on-primary: #FFFFFF;
+    --primary-container: #EADDFF;
+    --on-primary-container: #21005D;
+    --secondary: #625B71;
+    --on-secondary: #FFFFFF;
+    --secondary-container: #E8DEF8;
+    --on-secondary-container: #1D192B;
+    --tertiary: #7D5260;
+    --on-tertiary: #FFFFFF;
+    --tertiary-container: #FFD8E4;
+    --on-tertiary-container: #31111D;
+    --error: #B3261E;
+    --on-error: #FFFFFF;
+    --error-container: #F9DEDC;
+    --on-error-container: #410E0B;
+    --surface: #FFFBFE;
+    --on-surface: #1C1B1F;
+    --on-surface-variant: #49454F;
+    --surface-1: #FFFFFF;
+    --surface-2: #F7F2FA;
+    --surface-3: #F3EDF7;
+    --surface-4: #ECE6F0;
+    --surface-5: #E6E0E9;
+    --outline: #79747E;
+    --outline-variant: #CAC4D0;
+    --inverse-surface: #322F35;
+    --inverse-on-surface: #F5EFF7;
+    --inverse-primary: #D0BCFF;
+    --scrim: rgba(0, 0, 0, .42);
+    --on-surface-8: rgba(28, 27, 31, .08);
+    --on-surface-12: rgba(28, 27, 31, .12);
+
+    --radius-s: 12px;
+    --radius-m: 16px;
+    --radius-l: 28px;
+    --radius-full: 999px;
+    --elev-2: 0 1px 2px rgba(0, 0, 0, .30), 0 2px 6px rgba(0, 0, 0, .16);
+    --elev-3: 0 4px 10px rgba(0, 0, 0, .28), 0 14px 36px rgba(0, 0, 0, .24);
+
+    --font: "Roboto", "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--surface);
+    color: var(--on-surface);
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+  /* ---------------- App bar ---------------- */
+  .appbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 64px;
+    flex: none;
+    padding: 0 12px 0 24px;
+    background: var(--surface-3);
+    box-shadow: 0 1px 2px var(--on-surface-8);
+    z-index: 2;
+  }
+  .appbar .logo {
+    width: 34px; height: 34px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--primary), var(--tertiary));
+    display: grid; place-items: center;
+    color: var(--on-primary);
+    font-weight: 700; font-size: 15px;
+    flex: none;
+  }
+  .appbar .titles { min-width: 0; }
+  .appbar h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: .1px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .appbar .spacer { flex: 1; }
+
+  .icon-btn {
+    width: 44px; height: 44px;
+    border: 0; border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--on-surface-variant);
+    display: grid; place-items: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    flex: none;
+  }
+  .icon-btn:hover { background: var(--on-surface-8); }
+  .icon-btn svg { width: 24px; height: 24px; fill: currentColor; }
+
+  /* ---------------- Layout ---------------- */
+  .body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 344px 1fr;
+    min-height: 0;
+  }
+  .panel {
+    background: var(--surface-3);
+    padding: 20px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .panel-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding-bottom: 4px;
+    /* pull the scrollbar a little closer to the panel's right edge */
+    margin-right: -8px;
+    padding-right: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--outline-variant) transparent;
+  }
+  .panel-scroll::-webkit-scrollbar { width: 12px; }
+  .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+  .panel-scroll::-webkit-scrollbar-thumb {
+    background: var(--outline-variant);
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    border-radius: 999px;
+  }
+  .panel-scroll::-webkit-scrollbar-thumb:hover { background: var(--outline); background-clip: padding-box; }
+  .panel-foot {
+    flex: none;
+    padding-top: 16px;
+  }
+  .field { display: flex; flex-direction: column; gap: 10px; }
+  .label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .label .val {
+    color: var(--on-surface-variant);
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    background: var(--surface-5);
+    padding: 2px 10px;
+    border-radius: var(--radius-full);
+    font-size: 11.5px;
+  }
+  .hint { font-size: 12px; color: var(--on-surface-variant); margin: 0; line-height: 1.45; }
+  .warn {
+    font-size: 12px; margin: 0; line-height: 1.45;
+    color: var(--error);
+    background: var(--error-container);
+    padding: 8px 12px;
+    border-radius: var(--radius-s);
+  }
+
+  /* ---------------- Fields ---------------- */
+  select, input[type="number"], input[type="text"] {
+    background: var(--surface-5);
+    border: 1px solid transparent;
+    color: var(--on-surface);
+    border-radius: var(--radius-s);
+    padding: 11px 14px;
+    font-size: 14px;
+    width: 100%;
+    outline: none;
+    font-family: inherit;
+  }
+  select:hover, input[type="number"]:hover, input[type="text"]:hover { border-color: var(--outline-variant); }
+  select:focus, input[type="number"]:focus, input[type="text"]:focus {
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+  }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row .grow { flex: 1; min-width: 0; }
+  .times { color: var(--on-surface-variant); font-size: 14px; }
+
+  /* ---------------- Sliders (M3 style) ---------------- */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 24px;
+    background: transparent;
+    cursor: pointer;
+    margin: 0;
+    --fill: 0%;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right,
+      var(--primary) 0, var(--primary) var(--fill),
+      var(--secondary-container) var(--fill), var(--secondary-container) 100%);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: 0;
+    margin-top: -5px;
+    transition: box-shadow .15s ease;
+  }
+  input[type="range"]:hover::-webkit-slider-thumb {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--primary) 18%, transparent);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 6px; border-radius: 3px; background: var(--secondary-container);
+  }
+  input[type="range"]::-moz-range-progress {
+    height: 6px; border-radius: 3px; background: var(--primary);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--primary);
+  }
+
+  /* ---------------- Buttons ---------------- */
+  .btn {
+    position: relative;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-full);
+    height: 44px;
+    padding: 0 24px;
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: .2px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-filled { background: var(--primary); color: var(--on-primary); }
+  .btn-filled:hover { filter: brightness(1.06); }
+  .btn-toned {
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+  }
+  .btn-toned:hover { filter: brightness(1.04); }
+  .btn-text { background: transparent; color: var(--primary); padding: 0 14px; }
+  .btn-text:hover { background: var(--on-surface-8); }
+  .btn:active { transform: scale(.985); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.block { width: 100%; }
+
+  .add-btn {
+    background: transparent;
+    border: 1px dashed var(--outline);
+    color: var(--primary);
+    border-radius: var(--radius-s);
+    padding: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .add-btn:hover { background: var(--on-surface-8); }
+  .add-btn[hidden] { display: none; }
+
+  /* ---------------- Color stops ---------------- */
+  .stops { display: flex; flex-direction: column; gap: 10px; }
+  .stops.single .stop-row:nth-child(n + 2) { display: none; }
+  .stop-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: var(--surface-5);
+    border-radius: var(--radius-s);
+    padding: 8px;
+  }
+  .stop-row input[type="color"] {
+    width: 44px; height: 40px;
+    padding: 3px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--surface-1);
+    cursor: pointer;
+    flex: none;
+  }
+  .stop-row input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    padding: 6px 4px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    text-transform: uppercase;
+    font-size: 13.5px;
+  }
+  .stop-row input[type="text"]:focus {
+    box-shadow: none;
+    border: 0;
+    color: var(--primary);
+  }
+  .remove-btn {
+    width: 36px; height: 36px;
+    border: 0; border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--on-surface-variant);
+    font-size: 18px;
+    cursor: pointer;
+    flex: none;
+    position: relative;
+    overflow: hidden;
+  }
+  .remove-btn:hover { background: var(--on-surface-8); color: var(--error); }
+
+  /* ---------------- Custom image layer ---------------- */
+  .img-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-5);
+    border-radius: var(--radius-s);
+    padding: 8px;
+    margin-bottom: 10px;
+  }
+  .img-row .thumb {
+    width: 52px; height: 52px;
+    object-fit: cover;
+    border-radius: 9px;
+    flex: none;
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 1px var(--on-surface-12);
+  }
+  .img-row .txt { flex: 1; min-width: 0; }
+  .img-row .txt strong {
+    display: block;
+    font-size: 13.5px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .img-row .txt span { font-size: 11.5px; color: var(--on-surface-variant); }
+
+  /* ---------------- Preview ---------------- */
+  .preview {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    min-width: 0;
+    min-height: 0;
+    background: var(--surface);
+  }
+  #canvas {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    border-radius: var(--radius-m);
+    box-shadow: var(--elev-3);
+    background: var(--surface-4);
+  }
+  .meta {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 8px 18px;
+    border-radius: var(--radius-full);
+    box-shadow: var(--elev-2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    max-width: calc(100% - 32px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ---------------- Scrim + dialog ---------------- */
+  .scrim {
+    position: fixed;
+    inset: 0;
+    background: var(--scrim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 50;
+    opacity: 0;
+    transition: opacity .18s ease;
+  }
+  .scrim[hidden] { display: none; }
+  .scrim.open { opacity: 1; }
+  .dialog {
+    background: var(--surface-4);
+    color: var(--on-surface);
+    border-radius: var(--radius-l);
+    width: min(440px, 100%);
+    max-height: min(86vh, 720px);
+    overflow-y: auto;
+    padding: 26px 26px 20px;
+    box-shadow: var(--elev-3);
+    transform: translateY(14px) scale(.96);
+    opacity: 0;
+    transition: transform .2s cubic-bezier(.2, 0, 0, 1), opacity .2s ease;
+  }
+  .scrim.open .dialog { transform: none; opacity: 1; }
+  .dialog h2 {
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .dialog .dlg-sub {
+    margin: 0 0 20px;
+    font-size: 13.5px;
+    color: var(--on-surface-variant);
+    line-height: 1.5;
+  }
+  .dlg-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--primary);
+    margin: 18px 0 10px;
+  }
+  .dlg-section:first-of-type .dlg-label { margin-top: 0; }
+
+  /* Swatches */
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 10px;
+  }
+  .swatch {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border: 0;
+    border-radius: var(--radius-full);
+    cursor: pointer;
+    padding: 0;
+    box-shadow: inset 0 0 0 1px var(--on-surface-12);
+    transition: transform .12s ease;
+  }
+  .swatch:hover { transform: scale(1.08); }
+  .swatch[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1px var(--on-surface-12), 0 0 0 3px var(--surface-4), 0 0 0 5px var(--primary);
+  }
+  .swatch .check {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    opacity: 0;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7));
+  }
+  .swatch .check svg { width: 18px; height: 18px; fill: currentColor; }
+  .swatch[aria-pressed="true"] .check { opacity: 1; }
+  .swatch .tip {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    transform: translateX(-50%);
+    background: var(--inverse-surface);
+    color: var(--inverse-on-surface);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .12s ease;
+    z-index: 3;
+  }
+  .swatch:hover .tip { opacity: 1; }
+
+  .seed-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface-5);
+    border-radius: var(--radius-s);
+    padding: 10px 14px;
+    margin-top: 12px;
+  }
+  .seed-row input[type="color"] {
+    width: 44px; height: 36px;
+    padding: 3px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--surface-1);
+    cursor: pointer;
+    flex: none;
+  }
+  .seed-row .txt { flex: 1; min-width: 0; }
+  .seed-row .txt strong { display: block; font-size: 13.5px; font-weight: 500; }
+  .seed-row .txt span { font-size: 11.5px; color: var(--on-surface-variant); }
+  .seed-row .hex {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--on-surface-variant);
+    text-transform: uppercase;
+  }
+
+  /* Segmented button */
+  .segmented {
+    display: flex;
+    background: var(--surface-5);
+    border-radius: var(--radius-full);
+    padding: 4px;
+    gap: 4px;
+  }
+  .segmented button {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--on-surface);
+    height: 36px;
+    border-radius: var(--radius-full);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  .segmented button svg { width: 15px; height: 15px; fill: currentColor; opacity: .9; }
+  .segmented button[aria-pressed="true"] {
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+    box-shadow: inset 0 0 0 1px var(--on-secondary-container);
+  }
+
+  /* Scheme preview chips */
+  .chips { display: flex; gap: 8px; }
+  .chip {
+    flex: 1;
+    height: 52px;
+    border-radius: var(--radius-s);
+    display: grid;
+    place-items: center;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    box-shadow: inset 0 0 0 1px var(--on-surface-12);
+    overflow: hidden;
+    text-align: center;
+    line-height: 1.2;
+    padding: 0 2px;
+  }
+
+  .dlg-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 24px;
+  }
+
+  /* ---------------- Ripple ---------------- */
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    background: currentColor;
+    opacity: .22;
+    animation: ripple .5s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes ripple {
+    to { transform: scale(2.4); opacity: 0; }
+  }
+
+  /* ---------------- Responsive (portrait phones) ----------------
+     Preview stays pinned on top like the landscape layout; only the
+     options column scrolls beneath it, with Download pinned to the
+     bottom of the panel. */
+  @media (max-width: 820px) {
+    .app { height: 100vh; height: 100dvh; }
+    .body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;                 /* the body itself never scrolls */
+      overscroll-behavior-y: contain;
+    }
+    .panel {
+      flex: 1;                          /* takes everything below the preview */
+      min-height: 0;
+      overflow: hidden;                 /* base column rules: inner scroller */
+    }
+    .panel-scroll {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      margin-right: 0;
+      padding-right: 0;
+    }
+    .preview {
+      order: -1;
+      flex: none;
+      height: clamp(170px, 32vh, 320px);  /* fixed pane — never scrolls away */
+      padding: 14px;
+    }
+    .panel-foot {
+      position: sticky;
+      bottom: 0;
+      z-index: 3;
+      background: var(--surface-3);
+      box-shadow: 0 -10px 20px var(--surface-3);
+      padding-top: 12px;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    .swatches { grid-template-columns: repeat(4, 1fr); }
+    .scrim { padding: 12px; align-items: flex-end; }
+    .dialog { width: 100%; padding: 22px 18px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="appbar">
+    <div class="logo">BG</div>
+    <div class="titles">
+      <h1>Background Generator</h1>
+    </div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="gearBtn" type="button" aria-label="Material You theme settings" title="Material You theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+    </button>
+  </header>
+
+  <div class="body">
+    <aside class="panel">
+      <div class="panel-scroll">
+      <div class="field">
+        <div class="label">Type</div>
+        <select id="mode">
+          <option value="solid">Solid color</option>
+          <option value="linear" selected>Linear gradient</option>
+          <option value="radial">Radial gradient</option>
+          <option value="conic">Conic gradient</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div class="label">Colors</div>
+        <div class="stops" id="stops"></div>
+        <button class="add-btn" id="addStop" type="button">+ Add color</button>
+      </div>
+
+      <div class="field" id="angleField">
+        <div class="label">Angle <span class="val" id="angleVal">135°</span></div>
+        <input type="range" id="angle" min="0" max="360" step="1" value="135" />
+      </div>
+
+      <div class="field">
+        <div class="label">Size</div>
+        <select id="preset"></select>
+        <div class="row">
+          <input type="number" id="width" class="grow" min="1" max="8192" value="1920" title="Width" />
+          <span class="times">×</span>
+          <input type="number" id="height" class="grow" min="1" max="8192" value="1080" title="Height" />
+        </div>
+        <p class="warn" id="sizeWarn" hidden></p>
+      </div>
+
+      <div class="field">
+        <div class="label">Blur <span class="val" id="blurVal">20 px</span></div>
+        <input type="range" id="blur" min="0" max="200" step="1" value="20" />
+        <p class="hint" id="blurNote" hidden>Blur is approximated in this browser (no canvas filter support).</p>
+      </div>
+
+      <div class="field" id="imageField">
+        <div class="label">Custom image</div>
+        <div id="imgEmpty">
+          <button class="add-btn" id="pickImg" type="button" style="width:100%">+ Choose image</button>
+        </div>
+        <div id="imgLoaded" hidden>
+          <div class="img-row">
+            <img class="thumb" id="imgThumb" alt="" />
+            <div class="txt">
+              <strong id="imgName"></strong>
+              <span id="imgDim"></span>
+            </div>
+            <button class="remove-btn" id="imgRemove" type="button" title="Remove image">×</button>
+          </div>
+          <select id="imgFit" title="How the image fits the canvas">
+            <option value="cover">Fit · cover (crop to fill)</option>
+            <option value="contain">Fit · contain (show all)</option>
+            <option value="stretch">Stretch to size</option>
+          </select>
+          <div class="label" style="margin-top:12px">Image opacity <span class="val" id="imgOpacityVal">100%</span></div>
+          <input type="range" id="imgOpacity" min="0" max="100" step="1" value="100" />
+        </div>
+        <input type="file" id="imgFile" accept="image/*" hidden />
+      </div>
+
+      </div>
+      <div class="panel-foot">
+        <button class="btn btn-filled block" id="download" type="button">Download PNG</button>
+      </div>
+    </aside>
+
+    <main class="preview">
+      <canvas id="canvas"></canvas>
+      <div class="meta" id="meta"></div>
+    </main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <h2 id="dlgTitle">Material You theme</h2>
+    <p class="dlg-sub">Pick a color scheme — the whole program re-themes instantly, just like Android’s Material You.</p>
+
+    <div class="dlg-section">
+      <div class="dlg-label">Color scheme</div>
+      <div class="swatches" id="swatches"></div>
+      <div class="seed-row">
+        <input type="color" id="seedColor" value="#6750A4" title="Custom seed color" />
+        <div class="txt">
+          <strong>Custom seed</strong>
+          <span>Any color builds a full scheme from it</span>
+        </div>
+        <span class="hex" id="seedHex">#6750A4</span>
+      </div>
+    </div>
+
+    <div class="dlg-section">
+      <div class="dlg-label">Appearance</div>
+      <div class="segmented" id="modeSeg">
+        <button type="button" data-appearance="light" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 0 0 0-1.41l-1.06-1.06zm1.06-10.96a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/></svg>
+          Light
+        </button>
+        <button type="button" data-appearance="dark" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+          Dark
+        </button>
+        <button type="button" data-appearance="system" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"/></svg>
+          System
+        </button>
+      </div>
+    </div>
+
+    <div class="dlg-section">
+      <div class="dlg-label">Scheme preview</div>
+      <div class="chips">
+        <div class="chip" style="background: var(--primary); color: var(--on-primary)">Primary</div>
+        <div class="chip" style="background: var(--secondary-container); color: var(--on-secondary-container)">Secondary</div>
+        <div class="chip" style="background: var(--tertiary-container); color: var(--on-tertiary-container)">Tertiary</div>
+        <div class="chip" style="background: var(--surface-5); color: var(--on-surface)">Surface</div>
+        <div class="chip" style="background: var(--error-container); color: var(--on-error-container)">Error</div>
+      </div>
+    </div>
+
+    <div class="dlg-actions">
+      <button class="btn btn-text" id="resetTheme" type="button">Reset</button>
+      <button class="btn btn-filled" id="closeDlg" type="button">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ================================================================
+   Small helpers
+   ================================================================ */
+function $(id) { return document.getElementById(id); }
+function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+function normalizeHex(value, fallback) {
+  var v = String(value).trim();
+  if (v[0] !== "#") v = "#" + v;
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) return v.toUpperCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(v)) {
+    return ("#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3]).toUpperCase();
+  }
+  return fallback || null;
+}
+
+/* ================================================================
+   Color math — builds Material You (M3-style) tonal palettes from
+   a single seed color using constant-chroma tone ramps.
+   ================================================================ */
+function hexToRgb(hex) {
+  hex = hex.replace("#", "");
+  if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+  var n = parseInt(hex, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  var max = Math.max(r, g, b), min = Math.min(r, g, b);
+  var h = 0, s = 0, l = (max + min) / 2;
+  if (max !== min) {
+    var d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+  }
+  return { h: h, s: s, l: l };
+}
+
+function hslToHex(h, s, l) {
+  h = ((h % 360) + 360) % 360;
+  s = clamp(s, 0, 1);
+  l = clamp(l, 0, 1);
+  var c = (1 - Math.abs(2 * l - 1)) * s;
+  var x = c * (1 - Math.abs((h / 60) % 2 - 1));
+  var m = l - c / 2;
+  var r, g, b;
+  if (h < 60) { r = c; g = x; b = 0; }
+  else if (h < 120) { r = x; g = c; b = 0; }
+  else if (h < 180) { r = 0; g = c; b = x; }
+  else if (h < 240) { r = 0; g = x; b = c; }
+  else if (h < 300) { r = x; g = 0; b = c; }
+  else { r = c; g = 0; b = x; }
+  function to(v) { return Math.round((v + m) * 255).toString(16).padStart(2, "0"); }
+  return ("#" + to(r) + to(g) + to(b)).toUpperCase();
+}
+
+// One tone of a palette: constant "HSL chroma" across the ramp, so light
+// tones come out pale and vivid while mid tones stay rich (like HCT).
+function toneHex(hue, chroma, tone) {
+  var l = clamp(tone, 0, 100) / 100;
+  var d = Math.max(1 - Math.abs(2 * l - 1), 0.04);
+  return hslToHex(hue, chroma / d, l);
+}
+
+function buildScheme(seed, dark) {
+  var rgb = hexToRgb(seed);
+  var hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+  var seedS = clamp(hsl.s, 0, 1);
+  var hP = seedS < 0.06 ? 230 : hsl.h;   // near-gray seeds → cool neutral gray
+  var hT = hP + 60;                      // tertiary = hue + 60°
+  var cP = 0.55 * seedS + 0.12;   // primary chroma
+  var cS = cP * 0.45;              // secondary (muted)
+  var cT = cP * 0.95;              // tertiary
+  var cN = 0.04 + 0.04 * seedS;    // neutral (keeps seed hue, near-gray)
+
+  var T = toneHex;
+  var s = {};
+
+  if (!dark) {
+    s["primary"]              = T(hP, cP, 40);
+    s["on-primary"]           = T(hP, cP, 100);
+    s["primary-container"]    = T(hP, cP, 90);
+    s["on-primary-container"] = T(hP, cP, 10);
+    s["secondary"]              = T(hP, cS, 40);
+    s["on-secondary"]           = T(hP, cS, 100);
+    s["secondary-container"]    = T(hP, cS, 90);
+    s["on-secondary-container"] = T(hP, cS, 10);
+    s["tertiary"]              = T(hT, cT, 40);
+    s["on-tertiary"]           = T(hT, cT, 100);
+    s["tertiary-container"]    = T(hT, cT, 90);
+    s["on-tertiary-container"] = T(hT, cT, 10);
+    s["surface"]     = T(hP, cN, 99);
+    s["on-surface"]  = T(hP, cN, 10);
+    s["on-surface-variant"] = T(hP, cN, 30);
+    s["surface-1"] = T(hP, cN, 100);
+    s["surface-2"] = T(hP, cN, 96);
+    s["surface-3"] = T(hP, cN, 94);
+    s["surface-4"] = T(hP, cN, 92);
+    s["surface-5"] = T(hP, cN, 90);
+    s["outline"] = T(hP, cN, 50);
+    s["outline-variant"] = T(hP, cN, 80);
+    s["inverse-surface"]    = T(hP, cN, 20);
+    s["inverse-on-surface"] = T(hP, cN, 95);
+    s["inverse-primary"]    = T(hP, cP, 84);
+    s["error"] = "#B3261E";
+    s["on-error"] = "#FFFFFF";
+    s["error-container"] = "#F9DEDC";
+    s["on-error-container"] = "#410E0B";
+  } else {
+    s["primary"]              = T(hP, cP, 80);
+    s["on-primary"]           = T(hP, cP, 20);
+    s["primary-container"]    = T(hP, cP, 30);
+    s["on-primary-container"] = T(hP, cP, 90);
+    s["secondary"]              = T(hP, cS, 80);
+    s["on-secondary"]           = T(hP, cS, 20);
+    s["secondary-container"]    = T(hP, cS, 30);
+    s["on-secondary-container"] = T(hP, cS, 90);
+    s["tertiary"]              = T(hT, cT, 80);
+    s["on-tertiary"]           = T(hT, cT, 20);
+    s["tertiary-container"]    = T(hT, cT, 30);
+    s["on-tertiary-container"] = T(hT, cT, 90);
+    s["surface"]     = T(hP, cN, 8);
+    s["on-surface"]  = T(hP, cN, 90);
+    s["on-surface-variant"] = T(hP, cN, 80);
+    s["surface-1"] = T(hP, cN, 4);
+    s["surface-2"] = T(hP, cN, 10);
+    s["surface-3"] = T(hP, cN, 14);
+    s["surface-4"] = T(hP, cN, 18);
+    s["surface-5"] = T(hP, cN, 22);
+    s["outline"] = T(hP, cN, 60);
+    s["outline-variant"] = T(hP, cN, 30);
+    s["inverse-surface"]    = T(hP, cN, 90);
+    s["inverse-on-surface"] = T(hP, cN, 20);
+    s["inverse-primary"]    = T(hP, cP, 40);
+    s["error"] = "#F2B8B5";
+    s["on-error"] = "#601410";
+    s["error-container"] = "#8C1D18";
+    s["on-error-container"] = "#F9DEDC";
+  }
+  return s;
+}
+
+/* ================================================================
+   Theme state (seed + appearance), persisted when possible
+   ================================================================ */
+var SEEDS = [
+  { name: "Graphite", hex: "#55565B" },
+  { name: "Charcoal", hex: "#3B3B3F" },
+  { name: "Slate", hex: "#55606E" },
+  { name: "Ash", hex: "#7A7A80" },
+  { name: "Purple", hex: "#6750A4" },
+  { name: "Blue", hex: "#0061A4" },
+  { name: "Green", hex: "#386A20" },
+  { name: "Teal", hex: "#006A6A" },
+  { name: "Orange", hex: "#8F4E00" },
+  { name: "Red", hex: "#BA1A1A" },
+  { name: "Pink", hex: "#984061" },
+  { name: "Yellow", hex: "#F9A825" }
+];
+var THEME_KEY = "bg-gen-material-theme-v2";
+var theme = { seed: "#55565B", appearance: "dark" };
+
+try {
+  var saved = JSON.parse(localStorage.getItem(THEME_KEY) || "null");
+  if (saved && normalizeHex(saved.seed, null) && ["light", "dark", "system"].indexOf(saved.appearance) >= 0) {
+    theme = { seed: normalizeHex(saved.seed, "#55565B"), appearance: saved.appearance };
+  }
+} catch (e) { /* storage unavailable — keep defaults */ }
+
+var mqDark = window.matchMedia("(prefers-color-scheme: dark)");
+function isDark() {
+  return theme.appearance === "dark" ||
+    (theme.appearance === "system" && mqDark.matches);
+}
+
+/* Launcher-icon colour bucket: matches the 25 activity-alias icons in the
+   APK (00 = near-gray seed, 01..24 = 15° hue slices). No-op in browsers. */
+function iconBucketIndex(hex) {
+  var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+  if (!m) return 0;
+  var n = parseInt(m[1], 16);
+  var r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  var l = (mx + mn) / 2;
+  var s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (s < 0.06) return 0;                       // gray seed → bucket 00
+  var hh;
+  if (d === 0) hh = 0;
+  else if (mx === r) hh = 60 * (((g - b) / d) % 6);
+  else if (mx === g) hh = 60 * ((b - r) / d + 2);
+  else hh = 60 * ((r - g) / d + 4);
+  if (hh < 0) hh += 360;
+  return 1 + (Math.floor(hh / 15) % 24);
+}
+
+function applyTheme() {
+  var root = document.documentElement;
+  var scheme = buildScheme(theme.seed, isDark());
+  Object.keys(scheme).forEach(function (k) {
+    root.style.setProperty("--" + k, scheme[k]);
+  });
+  var dark = isDark();
+  root.style.colorScheme = dark ? "dark" : "light";
+  root.style.setProperty("--on-surface-8", dark ? "rgba(236,230,239,.10)" : "rgba(28,27,31,.08)");
+  root.style.setProperty("--on-surface-12", dark ? "rgba(236,230,239,.14)" : "rgba(28,27,31,.12)");
+  $("themeColor").content = scheme["surface"];
+
+  // Android APK: the launcher icon, the pinned tile and the system bars all
+  // follow these colors (status/navigation bar get the app's surface colour)
+  if (window.NativeBridge && window.NativeBridge.onThemeChanged) {
+    try {
+      window.NativeBridge.onThemeChanged(
+        scheme["primary"], scheme["tertiary"], scheme["on-primary"],
+        scheme["surface-3"], !isDark() /* light theme → dark bar icons */,
+        iconBucketIndex(theme.seed));
+    } catch (e) { /* no native side */ }
+  }
+
+  $("seedColor").value = theme.seed;
+  $("seedHex").textContent = theme.seed;
+
+  Array.prototype.forEach.call(document.querySelectorAll("#swatches .swatch"), function (b) {
+    b.setAttribute("aria-pressed", String(b.dataset.hex === theme.seed));
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#modeSeg button"), function (b) {
+    b.setAttribute("aria-pressed", String(b.dataset.appearance === theme.appearance));
+  });
+
+  try { localStorage.setItem(THEME_KEY, JSON.stringify(theme)); } catch (e) {}
+}
+
+function setTheme(patch) {
+  Object.keys(patch).forEach(function (k) { theme[k] = patch[k]; });
+  applyTheme();
+}
+
+/* ---- Swatch buttons ---- */
+var CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
+(function buildSwatches() {
+  var wrap = $("swatches");
+  SEEDS.forEach(function (seed) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "swatch";
+    b.dataset.hex = seed.hex;
+    b.style.background = seed.hex;
+    b.setAttribute("aria-label", seed.name + " scheme");
+    b.setAttribute("aria-pressed", "false");
+    b.innerHTML = '<span class="tip">' + seed.name + "</span><span class=\"check\">" + CHECK_SVG + "</span>";
+    b.addEventListener("click", function () { setTheme({ seed: seed.hex }); });
+    wrap.appendChild(b);
+  });
+})();
+
+$("seedColor").addEventListener("input", function () {
+  setTheme({ seed: normalizeHex(this.value, theme.seed) });
+});
+$("modeSeg").addEventListener("click", function (e) {
+  var btn = e.target.closest("button[data-appearance]");
+  if (btn) setTheme({ appearance: btn.dataset.appearance });
+});
+if (mqDark.addEventListener) {
+  mqDark.addEventListener("change", function () {
+    if (theme.appearance === "system") applyTheme();
+  });
+}
+
+/* ---- Dialog open / close ---- */
+var scrim = $("scrim");
+var lastFocus = null;
+var closeTimer = null;
+
+function openDialog() {
+  if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+  lastFocus = document.activeElement;
+  scrim.hidden = false;
+  requestAnimationFrame(function () { scrim.classList.add("open"); });
+  $("closeDlg").focus();
+}
+function closeDialog() {
+  scrim.classList.remove("open");
+  closeTimer = setTimeout(function () {
+    scrim.hidden = true;
+    closeTimer = null;
+  }, 180);
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+$("gearBtn").addEventListener("click", openDialog);
+$("closeDlg").addEventListener("click", closeDialog);
+$("resetTheme").addEventListener("click", function () {
+  setTheme({ seed: "#55565B", appearance: "dark" });
+});
+scrim.addEventListener("click", function (e) { if (e.target === scrim) closeDialog(); });
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && !scrim.hidden) closeDialog();
+});
+
+/* The launcher icon follows the theme by itself (Android APK: the app swaps
+   its enabled icon alias on every scheme change — no button needed). */
+
+/* ---- Ripple effect for Material-ish buttons ---- */
+document.addEventListener("pointerdown", function (e) {
+  var host = e.target.closest(".btn, .icon-btn, .segmented button, .add-btn, .remove-btn");
+  if (!host) return;
+  var rect = host.getBoundingClientRect();
+  var size = Math.max(rect.width, rect.height) * 2;
+  var span = document.createElement("span");
+  span.className = "ripple";
+  span.style.width = span.style.height = size + "px";
+  span.style.left = (e.clientX - rect.left - size / 2) + "px";
+  span.style.top = (e.clientY - rect.top - size / 2) + "px";
+  host.appendChild(span);
+  setTimeout(function () { span.remove(); }, 500);
+});
+/* ================================================================
+   Background generator
+   ================================================================ */
+var canvas = $("canvas");
+var ctx = canvas.getContext("2d");
+var supportsFilter = "filter" in ctx;
+if (!supportsFilter) $("blurNote").hidden = false;
+
+var MAX_DIM = 8192;
+var MAX_AREA = 48e6; // 48 megapixels
+
+var state = {
+  mode: "linear",
+  colors: ["#5B2BFF", "#00C2FF"],
+  angle: 135,
+  width: 1920,
+  height: 1080,
+  blur: 20,
+  image: null   // { bitmap, name, fit, opacity } — custom layer on top
+};
+
+var PALETTE = ["#FF6B6B", "#FFD93D", "#6BCB77", "#4D96FF", "#F78FB3", "#FF9F45", "#22D3EE"];
+
+var PRESETS = [
+  ["1920x1080", "Full HD · 1920 × 1080"],
+  ["2560x1440", "QHD · 2560 × 1440"],
+  ["3840x2160", "4K UHD · 3840 × 2160"],
+  ["1280x720",  "HD · 1280 × 720"],
+  ["1080x1920", "Portrait · 1080 × 1920"],
+  ["1080x1080", "Square · 1080 × 1080"],
+  ["1600x900",  "1600 × 900"],
+  ["800x600",   "800 × 600"],
+  ["custom",    "Custom…"]
+];
+
+/* ---- Color stop UI ---- */
+var stopsEl = $("stops");
+var addBtn = $("addStop");
+
+function renderStops() {
+  stopsEl.innerHTML = "";
+  state.colors.forEach(function (color, i) {
+    var row = document.createElement("div");
+    row.className = "stop-row";
+
+    var picker = document.createElement("input");
+    picker.type = "color";
+    picker.value = color;
+    picker.title = "Pick color " + (i + 1);
+
+    var text = document.createElement("input");
+    text.type = "text";
+    text.value = color;
+    text.spellcheck = false;
+    text.title = "Hex color";
+
+    picker.addEventListener("input", function () {
+      state.colors[i] = picker.value.toUpperCase();
+      text.value = state.colors[i];
+      scheduleRender();
+    });
+    text.addEventListener("input", function () {
+      var hex = normalizeHex(text.value, null);
+      if (hex) {
+        state.colors[i] = hex;
+        picker.value = hex;
+        scheduleRender();
+      }
+    });
+    text.addEventListener("blur", function () { text.value = state.colors[i]; });
+
+    row.appendChild(picker);
+    row.appendChild(text);
+
+    if (state.colors.length > 2 && state.mode !== "solid") {
+      var remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "remove-btn";
+      remove.textContent = "×";
+      remove.title = "Remove color";
+      remove.addEventListener("click", function () {
+        state.colors.splice(i, 1);
+        renderStops();
+        scheduleRender();
+      });
+      row.appendChild(remove);
+    }
+    stopsEl.appendChild(row);
+  });
+  stopsEl.classList.toggle("single", state.mode === "solid");
+  addBtn.hidden = state.mode === "solid" || state.colors.length >= 4;
+}
+
+addBtn.addEventListener("click", function () {
+  if (state.colors.length >= 4) return;
+  state.colors.push(PALETTE[state.colors.length % PALETTE.length]);
+  renderStops();
+  scheduleRender();
+});
+
+/* ---- Gradient painting ---- */
+function makeGradient(c, W, H, mode, colors, angleDeg, R) {
+  // Gradient is defined in target-image coordinates, then shifted by R so the
+  // cropped center matches the requested size exactly; the R-wide border gives
+  // the blur real pixels to pull from instead of transparency.
+  var cx = W / 2 + R;
+  var cy = H / 2 + R;
+  var g;
+
+  if (mode === "radial") {
+    var r = Math.sqrt(W * W + H * H) / 2 + R;
+    g = c.createRadialGradient(cx, cy, 0, cx, cy, r);
+  } else if (mode === "conic" && typeof c.createConicGradient === "function") {
+    g = c.createConicGradient((angleDeg - 90) * Math.PI / 180, cx, cy);
+  } else if (mode === "conic") {
+    // Fallback: approximate the sweep with a linear gradient.
+    var a0 = angleDeg * Math.PI / 180;
+    var half = Math.sqrt(W * W + H * H) / 2;
+    g = c.createLinearGradient(
+      cx - Math.cos(a0) * half, cy - Math.sin(a0) * half,
+      cx + Math.cos(a0) * half, cy + Math.sin(a0) * half
+    );
+  } else { // linear
+    var a = angleDeg * Math.PI / 180;
+    var dx = Math.cos(a);
+    var dy = Math.sin(a);
+    var t = (W / 2) * Math.abs(dx) + (H / 2) * Math.abs(dy);
+    g = c.createLinearGradient(cx - dx * t, cy - dy * t, cx + dx * t, cy + dy * t);
+  }
+
+  var last = colors.length - 1;
+  colors.forEach(function (col, i) {
+    g.addColorStop(last === 0 ? 0 : i / last, col);
+  });
+  return g;
+}
+
+function render() {
+  var W = state.width;
+  var H = state.height;
+  var B = state.blur;
+  var img = state.image;
+
+  var warn = $("sizeWarn");
+  if (W * H > MAX_AREA) {
+    warn.textContent = "That's too many pixels (max " + Math.round(MAX_AREA / 1e6) + " MP). Reduce the size.";
+    warn.hidden = false;
+    $("download").disabled = true;
+    return;
+  }
+  warn.hidden = true;
+  $("download").disabled = false;
+
+  canvas.width = W;
+  canvas.height = H;
+
+  // Oversized source so the blur tail never samples transparency.
+  var R = B > 0 ? 4 * B + 8 : 0;
+  var off = document.createElement("canvas");
+  off.width = W + 2 * R;
+  off.height = H + 2 * R;
+  var octx = off.getContext("2d");
+
+  if (state.mode === "solid" || state.colors.length < 2) {
+    octx.fillStyle = state.colors[0];
+    octx.fillRect(0, 0, off.width, off.height);
+  } else {
+    octx.fillStyle = makeGradient(octx, W, H, state.mode, state.colors, state.angle, R);
+    octx.fillRect(0, 0, off.width, off.height);
+  }
+
+  // Custom image layer — drawn on top of the gradient inside the same
+  // oversized offscreen so the blur treats both layers identically.
+  if (img) {
+    var iw = img.bitmap.width, ih = img.bitmap.height;
+    var dw = off.width, dh = off.height;
+    var sw, sh, sx, sy;
+    if (img.fit === "stretch") {
+      sw = dw; sh = dh; sx = 0; sy = 0;
+    } else {
+      var scale = img.fit === "contain"
+        ? Math.min(dw / iw, dh / ih)
+        : Math.max(dw / iw, dh / ih);   // cover
+      sw = iw * scale; sh = ih * scale;
+      sx = (dw - sw) / 2; sy = (dh - sh) / 2;
+    }
+    octx.save();
+    octx.globalAlpha = clamp(img.opacity, 0, 1);
+    octx.drawImage(img.bitmap, sx, sy, sw, sh);
+    octx.restore();
+  }
+
+  ctx.clearRect(0, 0, W, H);
+  if (B > 0 && supportsFilter) {
+    ctx.filter = "blur(" + B + "px)";
+    ctx.drawImage(off, -R, -R);
+    ctx.filter = "none";
+  } else if (B > 0) {
+    // Fallback: downscale + smooth upscale gives a box-ish blur.
+    var k = 1 + B / 4;
+    var small = document.createElement("canvas");
+    small.width = Math.max(1, Math.round(off.width / k));
+    small.height = Math.max(1, Math.round(off.height / k));
+    var sctx = small.getContext("2d");
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = "high";
+    sctx.drawImage(off, 0, 0, small.width, small.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(small, -R, -R, off.width, off.height);
+  } else {
+    ctx.drawImage(off, -R, -R);
+  }
+
+  var modeNames = { solid: "Solid", linear: "Linear gradient", radial: "Radial gradient", conic: "Conic gradient" };
+  var meta = W + " × " + H + " · " + (img ? "Custom image" : modeNames[state.mode]) + " · blur " + B + " px";
+  if (img) meta += " · " + Math.round(clamp(img.opacity, 0, 1) * 100) + "%";
+  $("meta").textContent = meta;
+}
+
+var pending = false;
+function scheduleRender() {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(function () {
+    pending = false;
+    render();
+  });
+}
+
+/* ---- Size controls ---- */
+var presetSel = $("preset");
+PRESETS.forEach(function (p) {
+  var opt = document.createElement("option");
+  opt.value = p[0];
+  opt.textContent = p[1];
+  presetSel.appendChild(opt);
+});
+
+function syncSizeInputs() {
+  $("width").value = state.width;
+  $("height").value = state.height;
+}
+function matchPreset() {
+  var key = state.width + "x" + state.height;
+  var found = PRESETS.some(function (p) { return p[0] === key; });
+  presetSel.value = found ? key : "custom";
+}
+presetSel.addEventListener("change", function () {
+  if (presetSel.value === "custom") return;
+  var parts = presetSel.value.split("x");
+  state.width = parseInt(parts[0], 10);
+  state.height = parseInt(parts[1], 10);
+  syncSizeInputs();
+  scheduleRender();
+});
+function readSizeInput(el, key) {
+  var v = parseInt(el.value, 10);
+  if (isNaN(v)) return; // still typing
+  v = clamp(v, 1, MAX_DIM);
+  if (v !== state[key]) {
+    state[key] = v;
+    matchPreset();
+    scheduleRender();
+  }
+}
+$("width").addEventListener("input", function () { readSizeInput(this, "width"); });
+$("height").addEventListener("input", function () { readSizeInput(this, "height"); });
+function resyncSize() {
+  syncSizeInputs();
+  matchPreset();
+  scheduleRender();
+}
+$("width").addEventListener("change", resyncSize);
+$("height").addEventListener("change", resyncSize);
+
+/* ---- Other controls ---- */
+$("mode").addEventListener("change", function () {
+  state.mode = this.value;
+  $("angleField").hidden = !(state.mode === "linear" || state.mode === "conic");
+  renderStops();
+  scheduleRender();
+});
+
+/* ---- Custom image layer ---- */
+var imgFile = $("imgFile");
+var imgURL = null;   // object URL for the thumbnail
+
+function showImgUI(loaded) {
+  $("imgEmpty").hidden = loaded;
+  $("imgLoaded").hidden = !loaded;
+}
+
+function loadUserImage(file) {
+  if (!file || !/^image\//.test(file.type)) return;
+  if (imgURL) { URL.revokeObjectURL(imgURL); imgURL = null; }
+  var url = URL.createObjectURL(file);
+
+  function finish(bitmap) {
+    imgURL = url;
+    state.image = {
+      bitmap: bitmap,
+      name: file.name || "image",
+      fit: $("imgFit").value,
+      opacity: state.image ? state.image.opacity : 1
+    };
+    $("imgThumb").src = url;
+    $("imgName").textContent = state.image.name;
+    $("imgDim").textContent = bitmap.width + " × " + bitmap.height + " px";
+    showImgUI(true);
+    scheduleRender();
+  }
+  function fail() { URL.revokeObjectURL(url); }
+
+  // createImageBitmap honours EXIF orientation; <img> is the fallback.
+  if (typeof createImageBitmap === "function") {
+    createImageBitmap(file, { imageOrientation: "from-image" }).then(finish, function () {
+      var im = new Image();
+      im.onload = function () { finish(im); };
+      im.onerror = fail;
+      im.src = url;
+    });
+  } else {
+    var im = new Image();
+    im.onload = function () { finish(im); };
+    im.onerror = fail;
+    im.src = url;
+  }
+}
+
+$("pickImg").addEventListener("click", function () { imgFile.click(); });
+imgFile.addEventListener("change", function () {
+  var file = imgFile.files && imgFile.files[0];
+  imgFile.value = "";   // allow re-picking the same file
+  loadUserImage(file);
+});
+
+$("imgRemove").addEventListener("click", function () {
+  state.image = null;
+  if (imgURL) { URL.revokeObjectURL(imgURL); imgURL = null; }
+  $("imgThumb").removeAttribute("src");
+  showImgUI(false);
+  scheduleRender();
+});
+
+$("imgFit").addEventListener("change", function () {
+  if (!state.image) return;
+  state.image.fit = this.value;
+  scheduleRender();
+});
+
+function setFill(el) {
+  var min = parseFloat(el.min || 0);
+  var max = parseFloat(el.max || 100);
+  var pct = ((parseFloat(el.value) - min) / (max - min)) * 100;
+  el.style.setProperty("--fill", pct + "%");
+}
+
+$("angle").addEventListener("input", function () {
+  state.angle = parseInt(this.value, 10);
+  $("angleVal").textContent = state.angle + "°";
+  setFill(this);
+  scheduleRender();
+});
+
+$("blur").addEventListener("input", function () {
+  state.blur = parseInt(this.value, 10);
+  $("blurVal").textContent = state.blur + " px";
+  setFill(this);
+  scheduleRender();
+});
+
+$("imgOpacity").addEventListener("input", function () {
+  var v = parseInt(this.value, 10);
+  $("imgOpacityVal").textContent = v + "%";
+  setFill(this);
+  if (state.image) {
+    state.image.opacity = v / 100;
+    scheduleRender();
+  }
+});
+
+$("download").addEventListener("click", function () {
+  var btn = this;
+  btn.disabled = true;
+  var name = "background-" + state.width + "x" + state.height + ".png";
+
+  // Android APK: hand the PNG to the native side in base64 chunks, which
+  // saves straight into the Downloads folder (blob: URLs don't download in
+  // a WebView). In a normal browser NativeBridge is undefined and we use
+  // the original toBlob flow below.
+  if (window.NativeBridge && window.NativeBridge.beginSave) {
+    var ok = false;
+    try {
+      var b64 = canvas.toDataURL("image/png").split(",")[1];
+      if (window.NativeBridge.beginSave(name)) {
+        ok = true;
+        var step = 4 * 16384;   // whole base64 quads so each chunk decodes alone
+        for (var i = 0; i < b64.length && ok; i += step) {
+          ok = window.NativeBridge.appendChunk(b64.slice(i, i + step));
+        }
+        if (ok) ok = window.NativeBridge.endSave();
+      }
+    } catch (e) { ok = false; }
+    btn.disabled = false;
+    if (!ok) flashMeta("Couldn’t save the image");
+    return;
+  }
+
+  canvas.toBlob(function (blob) {
+    btn.disabled = false;
+    if (!blob) return;
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }, "image/png");
+});
+
+/* Short-lived message under the preview (used for native save errors). */
+var flashTimer = null;
+function flashMeta(msg) {
+  var el = $("meta");
+  if (flashTimer) clearTimeout(flashTimer);
+  el.textContent = msg;
+  flashTimer = setTimeout(function () {
+    flashTimer = null;
+    render();
+  }, 2500);
+}
+
+/* ---- Init ---- */
+applyTheme();
+$("mode").value = state.mode;
+syncSizeInputs();
+matchPreset();
+renderStops();
+setFill($("angle"));
+setFill($("blur"));
+setFill($("imgOpacity"));
+render();
+</script>
+</body>
+</html>
