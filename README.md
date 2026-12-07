@@ -3,6 +3,7 @@
 A lightweight, customizable web & Android background generator featuring an adaptive **Material You (Material Design 3)** interface. Create solid colors, multi-stop gradients, or blended custom image wallpapers and export them in any resolution.
 
 🌐 **Live Demo:** https://v1nguard.github.io/gradient-background-generator/
+
 [App Preview](preview.png)
 
 ## 📦 Download (Android & Offline Web)
@@ -40,7 +41,7 @@ No build tools, dependencies, or API keys required.
    ```bash
    git clone https://github.com
    cd gradient-background-generator
-   ```
+
 
 2. Open `index.html` directly in any modern web browser.
 
