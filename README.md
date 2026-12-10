@@ -1,52 +1,38 @@
-# 🎨 Background Generator · Material You
+# Background Generator · Material You
 
-A lightweight, customizable web & Android background generator featuring an adaptive **Material You (Material Design 3)** interface. Create solid colors, multi-stop gradients, or blended custom image wallpapers and export them in any resolution.
+[![Live Demo](https://shields.io)](https://github.io)
 
-🌐 **Live Demo:** https://v1nguard.github.io/gradient-background-generator/
-
-[App Preview](preview.png)
-
-## 📦 Download (Android & Offline Web)
-Grab the ready-to-use builds from the **[Releases](https://github.com)** section:
-* **Android App (`.apk`):** Install natively on your Android device.
-* **Standalone Web (`.html`):** Download a single HTML file and open it in any browser to use completely offline.
+A modern, customizable wallpaper and background creator built with **Material You (Material Design 3)** dynamic theming. Design solid colors, multi-stop gradients, or blended custom image wallpapers and export them in high resolution on Android, Desktop, or directly as an installable **PWA**.
 
 ## ✨ Features
 
-* **4 Background Types:**
-  * Solid color
-  * Linear gradient (with custom angle control from 0° to 360°)
-  * Radial gradient
-  * Conic gradient
-* **Multi-Color Palettes:** Add, edit, and manage multiple color stops to build smooth transitions.
-* **Custom Dimensions:** Set any output width and height (e.g., `1920 × 1080` for desktop or custom sizes for mobile and social media).
-* **Blur Effect:** Adjustable Gaussian blur (`px`) for soft, frosted-glass style wallpapers.
-* **Custom Image Overlay:** Upload your own image, adjust its opacity (`0–100%`), and choose between *Cover*, *Contain*, or *Stretch* fit modes.
-* **Dynamic Material You Theme:**
-  * Pick any custom seed color (e.g., `#6750A4`) to automatically generate a full tonal palette (*Primary, Secondary, Tertiary, Surface, Error*).
-  * Switch between **Light**, **Dark**, and **System** appearance modes.
-* **Instant Export:** Download the final result as a high-resolution **PNG** file in one click.
+* **4 Background Modes:** Create Solid, Linear (0°–360°), Radial, and Conic gradients.
+* **Multi-Stop Palettes:** Add, reorder, and customize multiple color stops for smooth transitions.
+* **Custom Resolution & Blur:** Export wallpapers in any width and height with adjustable Gaussian blur.
+* **Image Overlay:** Blend your own photos with adjustable opacity and *Cover*, *Contain*, or *Stretch* fit modes.
+* **Dynamic Material You Theme:** Generate full Light and Dark tonal palettes from any custom seed color.
+* **Installable PWA & Offline Ready:** Install directly to your home screen on iOS, Android, or Desktop via the Web Demo.
 
-## 🛠 Tech Stack
-* **Web Core:** HTML5, CSS3, Vanilla JavaScript
-* **Rendering:** HTML5 Canvas API
-* **Design System:** Dynamic Material You (Material Design 3) color theming
-* **Mobile Wrapper:** Native Android WebView (`Java` / `Gradle`)
+## 📸 Preview
 
-## 🚀 Getting Started (Local Web)
+<p align="center">
+  <img src="preview.png" width="320" alt="Background Generator Preview" />
+</p>
 
-No build tools, dependencies, or API keys required.
+## 🌐 Web App & Telegram
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com
-   cd gradient-background-generator
+* **Browser / PWA:** Open the **[Interactive Web Demo](https://github.io)** (supports "Add to Home Screen" for offline use).
+* **Telegram Mini App:** Launch directly inside Telegram via your bot link.
 
+## 🚀 Getting Started
 
-2. Open `index.html` directly in any modern web browser.
+### Download Android APK
+Grab the latest `.apk` from **[Releases](https://github.com)**.
 
-## 🤖 Development Note
-Created via **vibe-coding** with the help of an AI assistant.
+### Run Locally
+1. Clone the repository (`https://github.com`).
+2. Open `index.html` in any modern web browser.
 
 ## 📄 License
-MIT
+
+This project is open-source under the [MIT License](LICENSE).
