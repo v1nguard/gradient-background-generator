@@ -1,6 +1,6 @@
 # 🎨 Background Generator
 
-[![Live Demo](https://shields.io)](https://v1nguard.github.io/gradient-background-generator/)
+[![Live Demo](https://shields.io/badge/Live_Demo-Try_in_Browser-6750A4?style=for-the-badge)](https://v1nguard.github.io/gradient-background-generator/)
 
 Customizable wallpaper creator built with **Material You** dynamic theming. Generate solid colors, multi-stop gradients, or blended custom images and export them as high-res PNGs.
 
