@@ -1,38 +1,31 @@
-# Background Generator · Material You
+# 🎨 Background Generator
 
-[![Live Demo](https://shields.io)](https://github.io)
+[![Live Demo](https://shields.io)](https://v1nguard.github.io/gradient-background-generator/)
 
-A modern, customizable wallpaper and background creator built with **Material You (Material Design 3)** dynamic theming. Design solid colors, multi-stop gradients, or blended custom image wallpapers and export them in high resolution on Android, Desktop, or directly as an installable **PWA**.
-
-## ✨ Features
-
-* **4 Background Modes:** Create Solid, Linear (0°–360°), Radial, and Conic gradients.
-* **Multi-Stop Palettes:** Add, reorder, and customize multiple color stops for smooth transitions.
-* **Custom Resolution & Blur:** Export wallpapers in any width and height with adjustable Gaussian blur.
-* **Image Overlay:** Blend your own photos with adjustable opacity and *Cover*, *Contain*, or *Stretch* fit modes.
-* **Dynamic Material You Theme:** Generate full Light and Dark tonal palettes from any custom seed color.
-* **Installable PWA & Offline Ready:** Install directly to your home screen on iOS, Android, or Desktop via the Web Demo.
+Customizable wallpaper creator built with **Material You** dynamic theming. Generate solid colors, multi-stop gradients, or blended custom images and export them as high-res PNGs.
 
 ## 📸 Preview
 
 <p align="center">
-  <img src="preview.png" width="320" alt="Background Generator Preview" />
+  <img src="preview.png" width="320" alt="App Preview" />
 </p>
 
-## 🌐 Web App & Telegram
+## ✨ Features
 
-* **Browser / PWA:** Open the **[Interactive Web Demo](https://github.io)** (supports "Add to Home Screen" for offline use).
-* **Telegram Mini App:** Launch directly inside Telegram via your bot link.
+* **Background Modes:** Solid color, Linear (0°–360°), Radial, and Conic gradients.
+* **Custom Palettes & Sizing:** Multi-stop color editor, custom output resolution, and Gaussian blur.
+* **Image Blending:** Overlay personal photos with adjustable opacity and fit modes.
+* **Material You Engine:** Dynamic tonal palettes generated from any seed color with Light/Dark/System themes.
+* **Installable PWA:** Works offline and installs directly to iOS, Android, and Desktop home screens.
 
-## 🚀 Getting Started
+## 🌐 Web App & Installation
 
-### Download Android APK
-Grab the latest `.apk` from **[Releases](https://github.com)**.
+Open the **[Live Demo](https://v1nguard.github.io/gradient-background-generator/)** in your browser. To install it as an app, tap **"Add to Home Screen"** in Safari (iOS) or **"Install App"** in Chrome (Android/Desktop).
 
-### Run Locally
-1. Clone the repository (`https://github.com`).
-2. Open `index.html` in any modern web browser.
+## 📱 Android APK
+
+Download the native Android build from **[Releases](https://github.com/v1nguard/gradient-background-generator/releases)**.
 
 ## 📄 License
 
-This project is open-source under the [MIT License](LICENSE).
+Distributed under the [MIT License](LICENSE).
