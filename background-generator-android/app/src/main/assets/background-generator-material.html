@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" id="themeColor" content="#FFFBFE" />
 <title>Background Generator · Material You</title>
+
+<!-- PWA: install + offline -->
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/png" href="./icon.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="BG Generator" />
+<link rel="apple-touch-icon" href="./icon.png" />
+
+<!-- Telegram Mini App -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   /* ================================================================
      Material You tokens — light baseline defaults, overridden by JS
@@ -54,7 +66,13 @@
   }
 
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
+  html, body {
+    height: 100%;
+    /* dragging sliders must never trigger pull-to-refresh or the
+       Telegram Mini App swipe-down-to-close gesture */
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
   body {
     margin: 0;
     font-family: var(--font);
@@ -606,6 +624,35 @@
     to { transform: scale(2.4); opacity: 0; }
   }
 
+  /* ---------------- PNG preview (WebViews that block downloads) ------- */
+  .png-preview {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: var(--scrim);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 20px;
+  }
+  .png-preview img {
+    max-width: 100%;
+    max-height: 66vh;
+    border-radius: var(--radius-m);
+    box-shadow: var(--elev-3);
+    background: var(--surface-4);
+  }
+  .png-preview .hint {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--on-surface);
+    background: var(--secondary-container);
+    padding: 9px 18px;
+    border-radius: var(--radius-full);
+  }
+
   /* ---------------- Responsive (portrait phones) ----------------
      Preview stays pinned on top like the landscape layout; only the
      options column scrolls beneath it, with Download pinned to the
@@ -1009,6 +1056,15 @@ function applyTheme() {
   root.style.setProperty("--on-surface-12", dark ? "rgba(236,230,239,.14)" : "rgba(28,27,31,.12)");
   $("themeColor").content = scheme["surface"];
 
+  // Telegram Mini App: keep header/background following the active theme
+  if (window.Telegram && window.Telegram.WebApp) {
+    try {
+      var tgNow = window.Telegram.WebApp;
+      if (tgNow.setHeaderColor) tgNow.setHeaderColor(scheme["surface"]);
+      if (tgNow.setBackgroundColor) tgNow.setBackgroundColor(scheme["surface"]);
+    } catch (e) { /* not inside Telegram */ }
+  }
+
   // Android APK: the launcher icon, the pinned tile and the system bars all
   // follow these colors (status/navigation bar get the app's surface colour)
   if (window.NativeBridge && window.NativeBridge.onThemeChanged) {
@@ -1138,6 +1194,7 @@ var state = {
 };
 
 var PALETTE = ["#FF6B6B", "#FFD93D", "#6BCB77", "#4D96FF", "#F78FB3", "#FF9F45", "#22D3EE"];
+var MAX_STOPS = 10; // gradient color stops (2 minimum, 10 maximum)
 
 var PRESETS = [
   ["1920x1080", "Full HD · 1920 × 1080"],
@@ -1206,11 +1263,11 @@ function renderStops() {
     stopsEl.appendChild(row);
   });
   stopsEl.classList.toggle("single", state.mode === "solid");
-  addBtn.hidden = state.mode === "solid" || state.colors.length >= 4;
+  addBtn.hidden = state.mode === "solid" || state.colors.length >= MAX_STOPS;
 }
 
 addBtn.addEventListener("click", function () {
-  if (state.colors.length >= 4) return;
+  if (state.colors.length >= MAX_STOPS) return;
   state.colors.push(PALETTE[state.colors.length % PALETTE.length]);
   renderStops();
   scheduleRender();
@@ -1529,15 +1586,68 @@ $("download").addEventListener("click", function () {
     btn.disabled = false;
     if (!blob) return;
     var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    var probe = document.createElement("a");
+    var canDownload = ("download" in probe) && !IN_TELEGRAM;
+
+    if (canDownload) {
+      // Plain browser: direct download (the proven path, unchanged).
+      probe.href = url;
+      probe.download = name;
+      document.body.appendChild(probe);
+      probe.click();
+      probe.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+      return;
+    }
+
+    // Telegram / in-app browsers often ignore <a download>: open the PNG
+    // in its own tab (long-press to save it), or fall back to an in-app
+    // preview modal if the popup is blocked.
+    var win = null;
+    try { win = window.open(url, "_blank"); } catch (e) {}
+    if (win) {
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    } else {
+      showPNGPreview(url, name);
+    }
   }, "image/png");
 });
+
+/* Preview modal for WebViews that block both <a download> and popups:
+   shows the PNG large enough to long-press and save it. */
+function showPNGPreview(url, name) {
+  var old = document.querySelector(".png-preview");
+  if (old) old.remove();
+
+  var wrap = document.createElement("div");
+  wrap.className = "png-preview";
+
+  var img = document.createElement("img");
+  img.src = url;
+  img.alt = name;
+
+  var hint = document.createElement("div");
+  hint.className = "hint";
+  hint.textContent = "Long-press the image to save it";
+
+  var close = document.createElement("button");
+  close.type = "button";
+  close.className = "btn btn-text";
+  close.textContent = "Close";
+  close.addEventListener("click", function () {
+    wrap.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  wrap.addEventListener("click", function (e) {
+    if (e.target === wrap) { wrap.remove(); URL.revokeObjectURL(url); }
+  });
+
+  wrap.appendChild(img);
+  wrap.appendChild(hint);
+  wrap.appendChild(close);
+  document.body.appendChild(wrap);
+}
 
 /* Short-lived message under the preview (used for native save errors). */
 var flashTimer = null;
@@ -1550,6 +1660,30 @@ function flashMeta(msg) {
     render();
   }, 2500);
 }
+
+/* ---- Telegram Mini App startup ---- */
+var TG = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+var IN_TELEGRAM = !!(TG && TG.initData);
+if (TG) {
+  try { TG.ready(); } catch (e) {}
+  try { TG.expand(); } catch (e) {}
+  try { if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); } catch (e) {}
+}
+
+/* ---- PWA service worker ----
+   Skipped inside the Android WebView (file:// or appassets.androidplatform.net)
+   — the APK serves the page natively and needs no service worker. */
+(function () {
+  try {
+    if (!("serviceWorker" in navigator)) return;
+    if (location.protocol === "file:") return;
+    if (location.protocol !== "http:" && location.protocol !== "https:") return;
+    if (location.hostname === "appassets.androidplatform.net") return;
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    });
+  } catch (e) { /* no service worker here */ }
+})();
 
 /* ---- Init ---- */
 applyTheme();
