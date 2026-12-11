@@ -1620,52 +1620,155 @@ $("download").addEventListener("click", function () {
   }, "image/png");
 });
 
-/* Telegram Mini App export. <a download> is blocked for blob:/data: URLs in
-   the in-app WebView, so:
-     1) hand the PNG File to the native share sheet when the WebView
-        supports sharing files ("Save to Gallery" lives there), then
-     2) regardless of the outcome, open a Material 3 preview modal with a
-        press-and-hold instruction as the guaranteed fallback. */
+/* Telegram Mini App export. Telegram's Android WebView blocks both
+   <a download> and navigator.share({ files }) for blob:/data: URLs, so the
+   modal's primary action re-opens this exact wallpaper in the external
+   browser — with the full state carried in the URL hash — where the PNG
+   downloads normally. */
 function exportForTelegram(btn, name) {
   var dataURL = null;
   try { dataURL = canvas.toDataURL("image/png"); } catch (e) {}
-  if (!dataURL) {
-    btn.disabled = false;
-    flashMeta("Couldn't create the image");
-    return;
-  }
-
-  var done = function () {
-    btn.disabled = false;
-    showPNGPreview(dataURL, name);
-  };
-
-  // 1) Native share sheet (File + Web Share Level 2)
-  try {
-    var b64 = dataURL.split(",")[1];
-    var bin = atob(b64);
-    var bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    var file = new File([bytes], name, { type: "image/png" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      var p = navigator.share({ files: [file], title: "Wallpaper" });
-      if (p && typeof p.then === "function") {
-        p.then(done, done);   // sheet closed (saved or cancelled) → modal
-        return;
-      }
-    }
-  } catch (e) { /* share unavailable → modal below */ }
-
-  // 2) Preview modal fallback (also follows any share attempt)
-  done();
+  btn.disabled = false;
+  if (!dataURL) { flashMeta("Couldn't create the image"); return; }
+  showPNGPreview(dataURL, name);
 }
 
-/* Material 3 preview modal for WebViews that block <a download>:
-   the rendered PNG plus a "Share / Save Image" button (native share sheet,
-   which has Save to Gallery) and an "Open in Browser" escape hatch that
-   lands the user in Chrome/Safari where downloads always work. */
+/* ---- Wallpaper state in the URL hash (#state=...) ----
+   Lets a shared link reopen the exact wallpaper: gradient type, color
+   stops, angle, output dimensions, blur and the active Material seed.
+   A custom image layer rides along only while the whole URL stays at or
+   under 4000 characters — large uploads are dropped from the link. */
 var EXT_APP_URL = "https://v1nguard.github.io/gradient-background-generator/";
 
+function encodeState(obj) {
+  var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+  return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeState(str) {
+  try {
+    var b64 = String(str).replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    return JSON.parse(decodeURIComponent(escape(atob(b64))));
+  } catch (e) { return null; }
+}
+
+function collectState(withImage) {
+  var st = {
+    mode: state.mode,
+    colors: state.colors.slice(),
+    angle: state.angle,
+    width: state.width,
+    height: state.height,
+    blur: state.blur,
+    seed: theme.seed
+  };
+  if (withImage && state.image && state.image.bitmap) {
+    try {
+      var bm = state.image.bitmap;
+      var w = bm.width || bm.naturalWidth;
+      var h = bm.height || bm.naturalHeight;
+      if (w && h) {
+        var c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        c.getContext("2d").drawImage(bm, 0, 0);
+        st.image = {
+          data: c.toDataURL("image/jpeg", 0.7),
+          name: state.image.name,
+          fit: state.image.fit,
+          opacity: state.image.opacity
+        };
+      }
+    } catch (e) { /* tainted/undrawable image → link without it */ }
+  }
+  return st;
+}
+
+function buildStateURL() {
+  if (state.image) {
+    try {
+      var withImg = EXT_APP_URL + "#state=" + encodeState(collectState(true));
+      if (withImg.length <= 4000) return withImg;
+    } catch (e) {}
+  }
+  return EXT_APP_URL + "#state=" + encodeState(collectState(false));
+}
+
+function restoreImage(info) {
+  if (!info || typeof info.data !== "string") return;
+  var im = new Image();
+  im.onload = function () {
+    state.image = {
+      bitmap: im,
+      name: info.name || "image",
+      fit: info.fit || $("imgFit").value,
+      opacity: typeof info.opacity === "number" ? clamp(info.opacity, 0, 1) : 1
+    };
+    $("imgThumb").src = info.data;
+    $("imgName").textContent = state.image.name;
+    $("imgDim").textContent = im.width + " × " + im.height + " px";
+    $("imgFit").value = state.image.fit;
+    $("imgOpacity").value = Math.round(state.image.opacity * 100);
+    $("imgOpacityVal").textContent = $("imgOpacity").value + "%";
+    setFill($("imgOpacity"));
+    showImgUI(true);
+    scheduleRender();
+  };
+  im.src = info.data;
+}
+
+/* Restore the shared wallpaper from #state=... on page load. */
+function restoreFromHash() {
+  var m = /[#&]state=([^&]+)/.exec(window.location.hash || "");
+  if (!m) return false;
+  var st = decodeState(m[1]);
+  if (!st || typeof st !== "object") return false;
+
+  if (/^(solid|linear|radial|conic)$/.test(st.mode || "")) state.mode = st.mode;
+
+  if (Object.prototype.toString.call(st.colors) === "[object Array]") {
+    var cols = [];
+    for (var i = 0; i < st.colors.length && cols.length < MAX_STOPS; i++) {
+      var hex = typeof st.colors[i] === "string" ? normalizeHex(st.colors[i], null) : null;
+      if (hex) cols.push(hex);
+    }
+    if (cols.length >= 2) state.colors = cols;
+  }
+
+  if (typeof st.angle === "number" && isFinite(st.angle)) {
+    state.angle = ((Math.round(st.angle) % 360) + 360) % 360;
+    $("angle").value = state.angle;
+    $("angleVal").textContent = state.angle + "°";
+  }
+  if (typeof st.width === "number" && isFinite(st.width)) {
+    state.width = clamp(Math.round(st.width), 1, MAX_DIM);
+  }
+  if (typeof st.height === "number" && isFinite(st.height)) {
+    state.height = clamp(Math.round(st.height), 1, MAX_DIM);
+  }
+  if (typeof st.blur === "number" && isFinite(st.blur)) {
+    var blurMax = parseInt($("blur").max, 10) || 200;
+    state.blur = clamp(Math.round(st.blur), 0, blurMax);
+    $("blur").value = state.blur;
+    $("blurVal").textContent = state.blur + " px";
+  }
+  if (typeof st.seed === "string") {
+    var seed = normalizeHex(st.seed, null);
+    if (seed) theme.seed = seed;
+  }
+
+  $("mode").value = state.mode;
+  $("angleField").hidden = !(state.mode === "linear" || state.mode === "conic");
+  $("width").value = state.width;
+  $("height").value = state.height;
+
+  if (st.image) restoreImage(st.image);
+  return true;
+}
+
+/* Material 3 preview modal for WebViews that block <a download>: shows the
+   rendered PNG and one primary action — open this exact wallpaper (state
+   in the hash) in the external browser, where the PNG downloads normally. */
 function showPNGPreview(src, name) {
   var old = document.querySelector(".png-preview");
   if (old) old.remove();
@@ -1680,7 +1783,9 @@ function showPNGPreview(src, name) {
   img.src = src;
   img.alt = name;
 
-  var HINT = "Tap Share to save to your gallery, or open in your external browser to download directly.";
+  var HINT = IN_TELEGRAM
+    ? "Telegram blocks direct downloads. Tap below to open this exact wallpaper in your browser and save the PNG."
+    : "This browser blocks direct downloads. Tap below to open this exact wallpaper in your browser and save the PNG.";
   var hint = document.createElement("div");
   hint.className = "hint";
   hint.textContent = HINT;
@@ -1698,44 +1803,24 @@ function showPNGPreview(src, name) {
   var actions = document.createElement("div");
   actions.className = "png-actions";
 
-  /* Primary: hand the PNG File to the native share sheet */
-  var shareBtn = document.createElement("button");
-  shareBtn.type = "button";
-  shareBtn.className = "btn btn-filled block";
-  shareBtn.textContent = "Share / Save Image";
-  shareBtn.addEventListener("click", function () {
-    shareBtn.disabled = true;
-    canvas.toBlob(function (blob) {
-      shareBtn.disabled = false;
-      if (!blob) { sayTemp("Couldn't create the image"); return; }
-      var file = null;
-      try { file = new File([blob], "wallpaper.png", { type: "image/png" }); } catch (e) {}
-      var can = false;
-      try { can = !!file && !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
-      if (!can) { sayTemp("Sharing isn't supported here — use Open in Browser."); return; }
-      try {
-        var p = navigator.share({ files: [file] });
-        if (p && typeof p.then === "function") p.then(null, function () {});  // user cancelled: stay open
-      } catch (e) { sayTemp("Sharing isn't supported here — use Open in Browser."); }
-    }, "image/png");
-  });
-
-  /* Secondary: full browser where <a download> is never blocked */
-  var browserBtn = document.createElement("button");
-  browserBtn.type = "button";
-  browserBtn.className = "btn btn-toned block";
-  browserBtn.textContent = "Open in Browser";
-  browserBtn.addEventListener("click", function () {
+  /* Primary: reopen this exact wallpaper in Chrome/Safari and download there */
+  var openBtn = document.createElement("button");
+  openBtn.type = "button";
+  openBtn.className = "btn btn-filled block";
+  openBtn.textContent = "Open in Browser to Download";
+  openBtn.addEventListener("click", function () {
+    var fullUrl = EXT_APP_URL;
+    try { fullUrl = buildStateURL(); } catch (e) {}
     var opened = false;
     try {
       var tgApp = window.Telegram && window.Telegram.WebApp;
       if (tgApp && typeof tgApp.openLink === "function") {
-        tgApp.openLink(EXT_APP_URL);
+        tgApp.openLink(fullUrl);
         opened = true;
       }
     } catch (e) {}
     if (!opened) {
-      try { opened = !!window.open(EXT_APP_URL, "_blank", "noopener"); } catch (e) {}
+      try { opened = !!window.open(fullUrl, "_blank", "noopener"); } catch (e) {}
     }
     if (!opened) sayTemp("Couldn't open the external browser");
   });
@@ -1756,8 +1841,7 @@ function showPNGPreview(src, name) {
     if (e.target === wrap) cleanup();
   });
 
-  actions.appendChild(shareBtn);
-  actions.appendChild(browserBtn);
+  actions.appendChild(openBtn);
 
   wrap.appendChild(img);
   wrap.appendChild(hint);
@@ -1804,6 +1888,7 @@ if (TG) {
 })();
 
 /* ---- Init ---- */
+restoreFromHash();      // shared #state=... link → the exact wallpaper
 applyTheme();
 $("mode").value = state.mode;
 syncSizeInputs();
