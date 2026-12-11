@@ -647,10 +647,19 @@
   .png-preview .hint {
     font-size: 13px;
     font-weight: 500;
+    line-height: 1.45;
+    text-align: center;
+    max-width: min(430px, 100%);
     color: var(--on-surface);
     background: var(--secondary-container);
     padding: 9px 18px;
     border-radius: var(--radius-full);
+  }
+  .png-preview .png-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(360px, 100%);
   }
 
   /* ---------------- Responsive (portrait phones) ----------------
@@ -1651,8 +1660,12 @@ function exportForTelegram(btn, name) {
   done();
 }
 
-/* Material 3 preview modal for WebViews that block <a download>: shows the
-   rendered PNG large enough to press-and-hold and save it to the gallery. */
+/* Material 3 preview modal for WebViews that block <a download>:
+   the rendered PNG plus a "Share / Save Image" button (native share sheet,
+   which has Save to Gallery) and an "Open in Browser" escape hatch that
+   lands the user in Chrome/Safari where downloads always work. */
+var EXT_APP_URL = "https://v1nguard.github.io/gradient-background-generator/";
+
 function showPNGPreview(src, name) {
   var old = document.querySelector(".png-preview");
   if (old) old.remove();
@@ -1667,9 +1680,65 @@ function showPNGPreview(src, name) {
   img.src = src;
   img.alt = name;
 
+  var HINT = "Tap Share to save to your gallery, or open in your external browser to download directly.";
   var hint = document.createElement("div");
   hint.className = "hint";
-  hint.textContent = "Press and hold the image to save it to your gallery";
+  hint.textContent = HINT;
+
+  var hintTimer = null;
+  function sayTemp(msg) {                    // transient error, then restore
+    hint.textContent = msg;
+    if (hintTimer) clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () {
+      hintTimer = null;
+      hint.textContent = HINT;
+    }, 3500);
+  }
+
+  var actions = document.createElement("div");
+  actions.className = "png-actions";
+
+  /* Primary: hand the PNG File to the native share sheet */
+  var shareBtn = document.createElement("button");
+  shareBtn.type = "button";
+  shareBtn.className = "btn btn-filled block";
+  shareBtn.textContent = "Share / Save Image";
+  shareBtn.addEventListener("click", function () {
+    shareBtn.disabled = true;
+    canvas.toBlob(function (blob) {
+      shareBtn.disabled = false;
+      if (!blob) { sayTemp("Couldn't create the image"); return; }
+      var file = null;
+      try { file = new File([blob], "wallpaper.png", { type: "image/png" }); } catch (e) {}
+      var can = false;
+      try { can = !!file && !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
+      if (!can) { sayTemp("Sharing isn't supported here — use Open in Browser."); return; }
+      try {
+        var p = navigator.share({ files: [file] });
+        if (p && typeof p.then === "function") p.then(null, function () {});  // user cancelled: stay open
+      } catch (e) { sayTemp("Sharing isn't supported here — use Open in Browser."); }
+    }, "image/png");
+  });
+
+  /* Secondary: full browser where <a download> is never blocked */
+  var browserBtn = document.createElement("button");
+  browserBtn.type = "button";
+  browserBtn.className = "btn btn-toned block";
+  browserBtn.textContent = "Open in Browser";
+  browserBtn.addEventListener("click", function () {
+    var opened = false;
+    try {
+      var tgApp = window.Telegram && window.Telegram.WebApp;
+      if (tgApp && typeof tgApp.openLink === "function") {
+        tgApp.openLink(EXT_APP_URL);
+        opened = true;
+      }
+    } catch (e) {}
+    if (!opened) {
+      try { opened = !!window.open(EXT_APP_URL, "_blank", "noopener"); } catch (e) {}
+    }
+    if (!opened) sayTemp("Couldn't open the external browser");
+  });
 
   var close = document.createElement("button");
   close.type = "button";
@@ -1677,6 +1746,7 @@ function showPNGPreview(src, name) {
   close.textContent = "Close";
   var cleanup = function () {
     wrap.remove();
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
     if (typeof src === "string" && src.indexOf("blob:") === 0) {
       URL.revokeObjectURL(src);
     }
@@ -1686,8 +1756,12 @@ function showPNGPreview(src, name) {
     if (e.target === wrap) cleanup();
   });
 
+  actions.appendChild(shareBtn);
+  actions.appendChild(browserBtn);
+
   wrap.appendChild(img);
   wrap.appendChild(hint);
+  wrap.appendChild(actions);
   wrap.appendChild(close);
   document.body.appendChild(wrap);
 }
