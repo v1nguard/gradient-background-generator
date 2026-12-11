@@ -21,7 +21,6 @@ Customizable wallpaper creator built with **Material You** dynamic theming. Gene
 ## 🌐 Web App & Installation
 
 Open the **[Live Demo](https://v1nguard.github.io/gradient-background-generator/)** in your browser. To install it as an app, tap **"Add to Home Screen"** in Safari (iOS) or **"Install App"** in Chrome (Android/Desktop).
-* **Telegram Mini App:** Launch **[Background Generator in Telegram](https://t.me/gradient_bg_bot?startapp)** via @gradient_bg_bot
 
 ## 📱 Android APK
 
