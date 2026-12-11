@@ -1582,15 +1582,21 @@ $("download").addEventListener("click", function () {
     return;
   }
 
+  // Telegram Mini App: its WebView blocks <a download> for blob: and data:
+  // URLs, so use the native share sheet + a long-press preview instead.
+  if (IN_TELEGRAM) {
+    exportForTelegram(btn, name);
+    return;
+  }
+
   canvas.toBlob(function (blob) {
     btn.disabled = false;
     if (!blob) return;
     var url = URL.createObjectURL(blob);
     var probe = document.createElement("a");
-    var canDownload = ("download" in probe) && !IN_TELEGRAM;
 
-    if (canDownload) {
-      // Plain browser: direct download (the proven path, unchanged).
+    // Plain browser: direct download (the proven path, unchanged).
+    if ("download" in probe) {
       probe.href = url;
       probe.download = name;
       document.body.appendChild(probe);
@@ -1600,47 +1606,84 @@ $("download").addEventListener("click", function () {
       return;
     }
 
-    // Telegram / in-app browsers often ignore <a download>: open the PNG
-    // in its own tab (long-press to save it), or fall back to an in-app
-    // preview modal if the popup is blocked.
-    var win = null;
-    try { win = window.open(url, "_blank"); } catch (e) {}
-    if (win) {
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    } else {
-      showPNGPreview(url, name);
-    }
+    // Extremely rare: no <a download> support at all — long-press preview.
+    showPNGPreview(url, name);
   }, "image/png");
 });
 
-/* Preview modal for WebViews that block both <a download> and popups:
-   shows the PNG large enough to long-press and save it. */
-function showPNGPreview(url, name) {
+/* Telegram Mini App export. <a download> is blocked for blob:/data: URLs in
+   the in-app WebView, so:
+     1) hand the PNG File to the native share sheet when the WebView
+        supports sharing files ("Save to Gallery" lives there), then
+     2) regardless of the outcome, open a Material 3 preview modal with a
+        press-and-hold instruction as the guaranteed fallback. */
+function exportForTelegram(btn, name) {
+  var dataURL = null;
+  try { dataURL = canvas.toDataURL("image/png"); } catch (e) {}
+  if (!dataURL) {
+    btn.disabled = false;
+    flashMeta("Couldn't create the image");
+    return;
+  }
+
+  var done = function () {
+    btn.disabled = false;
+    showPNGPreview(dataURL, name);
+  };
+
+  // 1) Native share sheet (File + Web Share Level 2)
+  try {
+    var b64 = dataURL.split(",")[1];
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var file = new File([bytes], name, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      var p = navigator.share({ files: [file], title: "Wallpaper" });
+      if (p && typeof p.then === "function") {
+        p.then(done, done);   // sheet closed (saved or cancelled) → modal
+        return;
+      }
+    }
+  } catch (e) { /* share unavailable → modal below */ }
+
+  // 2) Preview modal fallback (also follows any share attempt)
+  done();
+}
+
+/* Material 3 preview modal for WebViews that block <a download>: shows the
+   rendered PNG large enough to press-and-hold and save it to the gallery. */
+function showPNGPreview(src, name) {
   var old = document.querySelector(".png-preview");
   if (old) old.remove();
 
   var wrap = document.createElement("div");
   wrap.className = "png-preview";
+  wrap.setAttribute("role", "dialog");
+  wrap.setAttribute("aria-modal", "true");
+  wrap.setAttribute("aria-label", "Save image");
 
   var img = document.createElement("img");
-  img.src = url;
+  img.src = src;
   img.alt = name;
 
   var hint = document.createElement("div");
   hint.className = "hint";
-  hint.textContent = "Long-press the image to save it";
+  hint.textContent = "Press and hold the image to save it to your gallery";
 
   var close = document.createElement("button");
   close.type = "button";
   close.className = "btn btn-text";
   close.textContent = "Close";
-  close.addEventListener("click", function () {
+  var cleanup = function () {
     wrap.remove();
-    URL.revokeObjectURL(url);
-  });
-
+    if (typeof src === "string" && src.indexOf("blob:") === 0) {
+      URL.revokeObjectURL(src);
+    }
+  };
+  close.addEventListener("click", cleanup);
   wrap.addEventListener("click", function (e) {
-    if (e.target === wrap) { wrap.remove(); URL.revokeObjectURL(url); }
+    if (e.target === wrap) cleanup();
   });
 
   wrap.appendChild(img);
@@ -1663,7 +1706,8 @@ function flashMeta(msg) {
 
 /* ---- Telegram Mini App startup ---- */
 var TG = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-var IN_TELEGRAM = !!(TG && TG.initData);
+var IN_TELEGRAM = !!(TG && TG.initData) ||
+  !!(TG && TG.platform && TG.platform !== "unknown");
 if (TG) {
   try { TG.ready(); } catch (e) {}
   try { TG.expand(); } catch (e) {}
